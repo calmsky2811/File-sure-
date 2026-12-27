@@ -1,0 +1,28 @@
+{
+  "name": "filesure-company-search",
+  "version": "1.0.0",
+  "description": "",
+  "main": "search.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/search.test.js",
+    "start": "node scripts/serve.mjs",
+    "qa": "node scripts/qa.mjs",
+    "bench": "node test/benchmark.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "devDependencies": {
+    "@leeoniya/ufuzzy": "^1.0.19",
+    "fuse.js": "^7.5.0",
+    "lighthouse": "^12.8.2",
+    "lucide": "^1.96.0",
+    "papaparse": "^5.7.2",
+    "puppeteer-core": "^26.3.0"
+  }
+}
