@@ -85,3 +85,26 @@ plain HTML/CSS/ES modules, no redesign of the demo, credit licences.
   same DOM/ARIA so the a11y score applies to both.
 - `qa/*.png` screenshots are generated artifacts, git-ignored.
 - Deployment to Vercel/GitHub Pages still requires credentials.
+
+---
+
+## Update: architecture rebuild (files (1).zip / BUILD_PROMPT.md)
+
+Restructured to the required layout: `index.html`, `styles.css`, `app.js`,
+`search.js`, `data.js`, `scripts/build-data.js`, `test/search.test.js`,
+`README.md`, `ai-chats/`. Plain classic scripts — no ES modules, no runtime
+CSV fetch. `data.js` is now generated from `data/companies.csv` by
+`scripts/build-data.js` (handles quoted commas + BOM); Papa Parse removed.
+
+Adopted the new prototype's `search.js` verbatim (word-split WeakMap cache,
+LLPIN support, name fallback when a number misses) — faster: 3.2 ms avg vs
+12.5 ms Fuse, still 200/200 top-10 recall; uFuzzy 177/200.
+
+Added per spec: `page` in URL with pushState/replaceState + popstate
+restore, invalid-value sanitising, `aria-live="polite"` on results,
+keyboard page-change focus retention, numbered pagination (10/page).
+
+Verified: `node --test` 8/8 pass (incl. 200-seeded-typo top-10 recall
+200/200); puppeteer checks for Back/Forward, invalid URLs, focus, aria-live;
+qa.mjs ALL PASS at 320–1440 px both themes; Lighthouse a11y 100; contrast
+≥4.66:1.

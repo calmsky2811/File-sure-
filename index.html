@@ -13,10 +13,12 @@
 <header><h1>Find a company</h1><button id="theme" class="ghost"></button></header>
 <div class="box"><span id="glass"></span><input id="q" maxlength="120" autocomplete="off" aria-label="Name, old name or company number" placeholder="Name, old name or number"><button id="clear" class="ghost" data-tip="Clear (Esc)" aria-label="Clear"></button></div>
 <div class="tools"><select id="state" aria-label="State"><option value="">All states</option></select><div id="status"></div><output id="count" data-tip="Companies found" tabindex="0"></output></div>
-<ul id="list"><li class="empty">Loading companies…</li></ul>
+<ul id="list" aria-live="polite"><li class="empty">Loading companies…</li></ul>
 <nav id="pages" aria-label="Result pages" hidden></nav>
 </main>
 <div id="tip" role="tooltip" hidden></div>
-<script type="module" src="app.js"></script>
+<script src="data.js"></script>
+<script src="search.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

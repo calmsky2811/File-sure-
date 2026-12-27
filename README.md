@@ -8,98 +8,116 @@ drop the "Private Limited", search by an old name or a company number — it
 still finds the right rows, and when several companies share a name, it lines
 them up so you can tell the twins apart.
 
-No backend. No login. No build step. Just HTML, CSS and JavaScript modules.
+No backend. No login. No build step for visitors — HTML, CSS and plain
+JavaScript only.
 
-## Try it locally
+## Run it
 
 ```sh
-npm start     # serves the site on http://localhost:8901
+npm start      # serves the site on http://localhost:8901
+npm test       # node --test — search tests + 200-query typo recall
+npm run build  # regenerate data.js from data/companies.csv
+npm run qa     # screenshots + layout checks (needs the dev server running)
+npm run bench  # search-engine benchmark (Fuse.js / uFuzzy comparison)
 ```
 
-That's it — any static host (GitHub Pages, Netlify, Vercel, or `python -m
-http.server`) can serve this folder as-is.
+Any static host works — the site is fully self-contained.
 
-## What's inside
+## Structure
 
 ```
 index.html          the page
-styles.css          all styling (colours come from a small token set, light + dark)
-app.js              rendering, filters, keyboard shortcuts, URL state
-search.js           the search engine — pure logic, no DOM, easy to test
-data/companies.csv  the 600-company dataset, fetched at runtime
-vendor/             Papa Parse (pinned), used to read the CSV
-test/               automated tests + search-engine benchmark
-scripts/            local server and the QA/screenshot script
+styles.css          all styling (day/night colour tokens)
+app.js              screen and events only — no search logic
+search.js           pure search, no DOM (unit-tested)
+data.js             GENERATED from data/companies.csv — do not edit
+data/companies.csv  the 600-company dataset
+scripts/build-data.js   regenerates data.js (handles quotes + BOM)
+test/search.test.js     node --test suite
+test/benchmark.mjs      engine comparison
+scripts/serve.mjs       local static server
+scripts/qa.mjs          puppeteer QA: screenshots, scroll, keyboard checks
 qa/                 generated screenshots (git-ignored)
+README.md  ai-chats/
 ```
 
-## How the search thinks
+## How search scores, in plain words
 
-`search.js` is deliberately simple enough to explain in one breath:
+`search.js` does the thinking; `app.js` only draws. Company names are split
+into words **once** when the page loads (cached), not on every keystroke.
 
-1. **Looks like a company number?** Queries such as `U63241UP2023PTC100000`
-   are matched against `company_number` directly — exact match wins,
-   substring next, and even one wrong digit still surfaces the right company.
-2. **Otherwise it reads words.** Legal filler (`private`, `pvt`, `limited`,
-   `ltd`, `llp`, `opc`) is stripped, then every query word is compared to
-   every name word. Exact = full marks, prefix = nearly full, and a
-   Damerau-Levenshtein distance (so a swapped pair of letters counts as one
-   typo) earns partial marks. A glued-together query like `bluepeakinfra`
-   still works via a joined-string fallback.
-3. **Former names count, slightly less.** Searching `Everline Foods` finds
-   *Quillon Agro India* through its old name, marked as such.
-4. **Ties break sensibly:** higher score first, then Active companies, then
-   alphabetical — so same-name results stack neatly for comparison.
+1. **Company number first.** If the query looks like a CIN
+   (`U63241UP2023PTC100000`) or an LLPIN (`AAB-1234`), it is compared to
+   `company_number`: exact = top, substring = next, one edit on long numbers
+   = still found. If nothing matches as a number, it falls through to names.
+2. **Otherwise, word matching.** Legal boilerplate (`private`, `pvt`,
+   `limited`, `ltd`, `llp`, `opc`) is stripped, `&` becomes "and", and every
+   query word must find a partner in the name — exact = 1, prefix = 0.9,
+   Damerau-Levenshtein within a length-scaled edit budget (1 edit for
+   4–6-letter words, 2 for longer; a swapped pair of letters counts as one
+   edit). If any word fails, a joined-string fallback catches glued input
+   like `bluepeakinfra`.
+3. **Former names count, slightly less** (×0.97), so the current name wins
+   ties and old-name hits are marked.
+4. **Sort:** score, then Active first, then name — same-name "twins" stack
+   vertically for comparison.
 
-State and status filters run afterwards; the status buttons always show live
-counts, so you can see what a filter would hide before clicking it.
+### A traced example
 
-## Did we pick the right engine?
+`Chandka Textiles` → strip legal words → query words `[chandka, textiles]`.
+Against *Chandika Textiles Private Limited*: `textiles` = exact (1.0);
+`chandka` vs `chandika` = distance 1 (one missing letter), inside the budget
+for a 7-letter word → ~0.70. Average ≈ 0.85 + small length bonus → top hit.
+The next-best Chandika-named companies score lower because `textiles` doesn't
+match their second word.
 
-We benchmarked our `search.js` against Fuse.js and uFuzzy on 200 random
-one-typo queries generated from real names (fixed seed, reproducible via
-`npm run bench`):
+## Benchmark: did we pick the right engine?
 
-| engine           | licence    | avg per query | top-5 recall |
-|------------------|------------|---------------|--------------|
-| search.js (ours) | this repo  | ~10 ms        | 200/200      |
-| Fuse.js 7.5.0    | Apache-2.0 | ~15 ms        | 200/200      |
-| uFuzzy 1.0.19    | MIT        | ~2.5 ms       | 177/200      |
+200 seeded one-typo queries (fixed seed, reproducible via `npm run bench`),
+timed after warm-up — average **and** worst case reported:
 
-Verdict: **keep ours.** It matches Fuse on recall while being faster and
-dependency-free; uFuzzy is quickest but misses about 1 in 9 typo queries —
-too risky when users can't retype a name they don't know.
+| engine           | licence    | avg ms | worst ms | top-10 recall |
+|------------------|------------|--------|----------|---------------|
+| search.js (ours) | this repo  | 3.2    | 6.7      | 200/200       |
+| Fuse.js 7.5.0    | Apache-2.0 | 12.5   | 24.6     | 200/200       |
+| uFuzzy 1.0.19    | MIT        | 2.8    | 5.9      | 177/200       |
 
-## Tests
+**Verdict: keep ours.** Same recall as Fuse at ~4× the speed with zero
+dependencies; uFuzzy is marginally faster but misses ~12% of typo queries —
+too risky when users can't retype a name they don't know. Per the brief, no
+switch was made without sign-off.
 
-```sh
-npm test    # node --test — 8 tests, all the spec cases plus edge cases
-npm run qa  # screenshots + layout checks at 320/390/768/1440, light & dark
-```
+## Edge cases handled
 
-Covered: the three Bluepeak Infra twins, former-name search, company-number
-search with one wrong digit, "Chandka Textiles", and hostile inputs like
-`<img onerror=alert(1)>`, emoji and 500-character queries — nothing crashes,
-nothing gets injected. Lighthouse accessibility scores **100**.
+- Empty box → full list, paginated. Only "private limited" → guidance text.
+- 500-char paste, emoji, `<img onerror=…>` → truncated/escaped, covered by tests.
+- No match → 3 closest company names as one-tap buttons.
+- Matches hidden by filters → "N hidden by filters" + Clear filters.
+- Invalid URL values (`?status=Foo&page=999`) → ignored or clamped.
+- Very long names wrap at 320 px. `/` focuses search, `Esc` clears.
+- `q`, `state`, `status`, `page` live in the URL — refresh, Back, Forward and
+  shared links all restore the exact view (verified with puppeteer).
+- Result changes are announced via `aria-live="polite"`; keyboard page
+  changes keep focus on the current page button.
+- Lighthouse accessibility: **100**. All token pairs ≥ 4.66:1 contrast.
 
-Nice extras along the way: a day/night theme toggle (follows the system on
-first visit, remembers your choice, animates with a circle reveal), `/`
-jumps to the search box, `Esc` clears, one shared tooltip serves hover,
-keyboard focus and tap, and the URL remembers `?q=`, `?state=` and `?status=`
-so a filtered view can be shared or reloaded.
+## Limits
 
-## Honest limits
-
-- Search runs in the browser over every row — fine at 600 companies, and it
-  would still cope with tens of thousands. At *lakhs* of companies you'd want
-  a server-side index; that's deliberately out of scope for a static site.
-- It's a demo dataset of made-up companies, not MCA data.
+- Search runs in the browser over all rows — fine at 600 companies, and it
+  would still cope with tens of thousands. At *lakhs* of companies this
+  moves to a server-side index; deliberately out of scope for a static site.
+- Demo dataset of made-up companies, not MCA data.
 
 ## Credits & licences
 
-- **Papa Parse 5.7.2** — MIT — CSV parsing (vendored in `vendor/`)
-- **Fuse.js / uFuzzy** — Apache-2.0 / MIT — benchmark only, dev dependencies
-- **Lucide icons** — ISC — inline SVG icons
-- **DM Sans & Source Serif 4** — SIL OFL 1.1 — Google Fonts
+- **Fuse.js 7.5.0 / uFuzzy 1.0.19** — Apache-2.0 / MIT — benchmark only,
+  dev dependencies, never shipped to visitors.
+- **Lucide icons** — ISC — inline SVG icons.
+- **DM Sans & Source Serif 4** — SIL OFL 1.1 — Google Fonts.
+- Everything else is original code in this repo.
 
-Everything else is original code in this repo.
+## AI tools used
+
+Built with **Devin** (Cognition's AI software engineer) — code generation,
+test/benchmark harnesses, QA automation and documentation, all reviewed and
+verified by a human before pushing.
