@@ -1,18 +1,22 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Company search · FileSure</title>
+<script>let t;try{t=localStorage.theme}catch{}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'night':'day')</script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+</head>
+<body>
 <main>
-<h1>Find a company</h1>
-<div class="box" id="box"></div>
-<div class="tools" id="tools"><select id="state" aria-label="State"><option value="">All states</option></select></div>
-<div id="try"></div>
-<ul id="list" aria-live="polite"><li class="empty">Loading companies…</li></ul>
-<nav id="pages"></nav>
+<header><h1>Find a company</h1><button id="theme" class="ghost"></button></header>
+<div class="box"><span id="glass"></span><input id="q" maxlength="120" autocomplete="off" aria-label="Name, old name or company number" placeholder="Name, old name or number"><button id="clear" class="ghost" data-tip="Clear (Esc)" aria-label="Clear"></button></div>
+<div class="tools"><select id="state" aria-label="State"><option value="">All states</option></select><div id="status"></div><output id="count" data-tip="Companies found" tabindex="0"></output></div>
+<ul id="list"><li class="empty">Loading companies…</li></ul>
+<nav id="pages" aria-label="Result pages" hidden></nav>
 </main>
+<div id="tip" role="tooltip" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

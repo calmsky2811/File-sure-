@@ -82,9 +82,11 @@ search with one wrong digit, "Chandka Textiles", and hostile inputs like
 `<img onerror=alert(1)>`, emoji and 500-character queries — nothing crashes,
 nothing gets injected. Lighthouse accessibility scores **100**.
 
-Nice extras along the way: `/` jumps to the search box, `Esc` clears,
-tooltips appear on hover/focus/tap, and the URL remembers `?q=`, `?state=`
-and `?status=` so a filtered view can be shared or reloaded.
+Nice extras along the way: a day/night theme toggle (follows the system on
+first visit, remembers your choice, animates with a circle reveal), `/`
+jumps to the search box, `Esc` clears, one shared tooltip serves hover,
+keyboard focus and tap, and the URL remembers `?q=`, `?state=` and `?status=`
+so a filtered view can be shared or reloaded.
 
 ## Honest limits
 
